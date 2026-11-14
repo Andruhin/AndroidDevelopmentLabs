@@ -14,6 +14,10 @@ import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.groupname.rmd.model.Currency
+import retrofit2.Call
+import retrofit2.Callback
+import retrofit2.Response
 
 class MainActivity : AppCompatActivity() {
 
@@ -72,12 +76,55 @@ class MainActivity : AppCompatActivity() {
     btnAddTask.setOnClickListener {
       launchAddTaskActivityForResult()
     }
+    //Load currency from Privat API
+    loadCurrency()
   }
 
   //Launch with waiting for result
   private fun launchAddTaskActivityForResult() {
     val intent = Intent(this, AddTaskActivity::class.java)
     launcher.launch(intent)
+  }
+
+  private fun loadCurrency(){
+    val request = RetrofitClient.apiService.getCurrency().enqueue(
+      object : Callback<List<Currency>> {
+
+        override fun onResponse(
+          call: Call<List<Currency>?>,
+          responce: Response<List<Currency>?>
+        ) {
+          if (responce.isSuccessful){
+            //TODO if response 200
+            val list = responce.body()
+            val tvCurrencyRate = findViewById<TextView>(R.id.tv_currency_rate)
+            val dollar = list?.find { it.fromCurrency == "USD" }
+            if (dollar == null){
+              tvCurrencyRate.text = "No Data"
+            } else {
+              val buy = dollar.buy.toDoubleOrNull()
+              val sale = dollar.sale.toDoubleOrNull()
+              tvCurrencyRate.text = "USD ${buy}/${sale}"
+            }
+          } else {
+            //TODO if response 400 and >
+            runOnUiThread {
+              Toast.makeText(this@MainActivity, responce.errorBody().toString(), Toast.LENGTH_LONG).show()
+            }
+          }
+        }
+
+        override fun onFailure(
+          p0: Call<List<Currency>?>,
+          throwable: Throwable
+        ) {
+          runOnUiThread {
+            Toast.makeText(this@MainActivity, throwable.message, Toast.LENGTH_LONG).show()
+          }
+        }
+
+      }
+    )
   }
 
 }
