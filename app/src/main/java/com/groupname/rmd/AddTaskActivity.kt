@@ -2,22 +2,35 @@ package com.groupname.rmd
 
 import android.app.Activity
 import android.content.Intent
+import android.location.Address
+import android.location.Geocoder
 import android.os.Bundle
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.CheckBox
+import android.widget.EditText
 import android.widget.RadioGroup
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.GoogleMap
+import com.google.android.gms.maps.OnMapReadyCallback
+import com.google.android.gms.maps.SupportMapFragment
+import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import java.util.Locale
 import java.util.UUID
 
-class AddTaskActivity : AppCompatActivity() {
+class AddTaskActivity : AppCompatActivity(), OnMapReadyCallback {
+
+  private var edAddress: EditText? = null
+  private lateinit var map: GoogleMap
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -32,9 +45,11 @@ class AddTaskActivity : AppCompatActivity() {
     val priorityGroup: RadioGroup = findViewById<RadioGroup>(R.id.rg_priority)
 
     val locationCheckBox: CheckBox = findViewById<CheckBox>(R.id.cb_location)
-    val locationStub: TextView = findViewById<TextView>(R.id.tv_location_stub)
-
+    edAddress = findViewById<EditText>(R.id.ed_address)
     val saveBtn: MaterialButton = findViewById<MaterialButton>(R.id.btn_save)
+
+    val mapFragment = (supportFragmentManager.findFragmentById(R.id.map) as SupportMapFragment)
+    mapFragment.getMapAsync(this)
 
     //setup spinner
     val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, TaskCategory.entries)
@@ -54,9 +69,9 @@ class AddTaskActivity : AppCompatActivity() {
 
     locationCheckBox.setOnCheckedChangeListener { button, isChecked ->
       if (isChecked){
-        locationStub.visibility = View.VISIBLE
+//        locationStub.visibility = View.VISIBLE
       } else {
-        locationStub.visibility = View.INVISIBLE
+//        locationStub.visibility = View.INVISIBLE
       }
     }
 
@@ -95,6 +110,32 @@ class AddTaskActivity : AppCompatActivity() {
       finish()
     }
 
+  }
+
+  override fun onMapReady(googleMap: GoogleMap) {
+    map = googleMap
+    val cityCenter = LatLng(48.922488, 24.710241)
+    map.addMarker(MarkerOptions().position(cityCenter))
+    map.moveCamera(CameraUpdateFactory.newLatLngZoom(cityCenter, 14.0f))
+
+    map.setOnMapClickListener { latLng ->
+      onMapClick(latLng)
+    }
+  }
+
+  private fun onMapClick(latLng: LatLng){
+    map.clear()
+    map.addMarker(MarkerOptions().position(latLng))
+    map.moveCamera(CameraUpdateFactory.newLatLng(latLng))
+
+    val geocoder = Geocoder(this, Locale.getDefault())
+    geocoder.getFromLocation(latLng.latitude, latLng.longitude, 1, object : Geocoder.GeocodeListener{
+      override fun onGeocode(addresses: List<Address?>) {
+        val address = addresses?.firstOrNull()
+        edAddress?.setText(address?.getAddressLine(0))
+      }
+
+    })
 
   }
 
