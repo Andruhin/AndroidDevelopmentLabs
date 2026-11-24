@@ -108,9 +108,7 @@ class MainActivity : AppCompatActivity() {
             }
           } else {
             //TODO if response 400 and >
-            runOnUiThread {
               Toast.makeText(this@MainActivity, responce.errorBody().toString(), Toast.LENGTH_LONG).show()
-            }
           }
         }
 
@@ -118,9 +116,7 @@ class MainActivity : AppCompatActivity() {
           p0: Call<List<Currency>?>,
           throwable: Throwable
         ) {
-          runOnUiThread {
             Toast.makeText(this@MainActivity, throwable.message, Toast.LENGTH_LONG).show()
-          }
         }
 
       }
