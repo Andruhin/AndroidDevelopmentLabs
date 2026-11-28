@@ -55,6 +55,7 @@ class ListAdapter: RecyclerView.Adapter<ListAdapter.TaskViewHolder>() {
 
     private val tvTaskTitle: TextView? = view.findViewById<TextView>(R.id.task_name)
     private val tvTaskCategory: TextView? = view.findViewById<TextView>(R.id.task_category)
+    private val tvTaskAddress: TextView? = view.findViewById<TextView>(R.id.task_address)
     private val imageTaskPriority: ImageView? = view.findViewById<ImageView>(R.id.ic_priority)
 
     fun render(task: Task){
@@ -66,6 +67,9 @@ class ListAdapter: RecyclerView.Adapter<ListAdapter.TaskViewHolder>() {
         TaskPriority.High -> R.drawable.ic_arrow_up_24dp
       }
       imageTaskPriority?.setImageResource(icon)
+
+      tvTaskAddress?.text = task.taskAddress.takeIf { task.hasLocation }
+      tvTaskAddress?.visibility = if (task.hasLocation) View.VISIBLE else View.GONE
     }
   }
 

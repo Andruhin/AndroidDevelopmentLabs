@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.location.Address
 import android.location.Geocoder
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.ArrayAdapter
@@ -31,6 +32,8 @@ class AddTaskActivity : AppCompatActivity(), OnMapReadyCallback {
 
   private var edAddress: EditText? = null
   private lateinit var map: GoogleMap
+  private var taskLatLng: LatLng? = null
+  private var taskAddress: String? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -46,6 +49,7 @@ class AddTaskActivity : AppCompatActivity(), OnMapReadyCallback {
 
     val locationCheckBox: CheckBox = findViewById<CheckBox>(R.id.cb_location)
     edAddress = findViewById<EditText>(R.id.ed_address)
+    val mapView = findViewById<View>(R.id.map)
     val saveBtn: MaterialButton = findViewById<MaterialButton>(R.id.btn_save)
 
     val mapFragment = (supportFragmentManager.findFragmentById(R.id.map) as SupportMapFragment)
@@ -67,11 +71,16 @@ class AddTaskActivity : AppCompatActivity(), OnMapReadyCallback {
       priorityLabel.setTextColor(color)
     }
 
+    edAddress?.visibility = View.INVISIBLE
+    mapView?.visibility = View.INVISIBLE
+
     locationCheckBox.setOnCheckedChangeListener { button, isChecked ->
       if (isChecked){
-//        locationStub.visibility = View.VISIBLE
+        edAddress?.visibility = View.VISIBLE
+        mapView?.visibility = View.VISIBLE
       } else {
-//        locationStub.visibility = View.INVISIBLE
+        edAddress?.visibility = View.INVISIBLE
+        mapView?.visibility = View.INVISIBLE
       }
     }
 
@@ -102,7 +111,9 @@ class AddTaskActivity : AppCompatActivity(), OnMapReadyCallback {
         title = taskName,
         category = category,
         priority = priority,
-        hasLocation = hasLocation
+        hasLocation = hasLocation,
+        taskAddress = taskAddress,
+        taskLatLng = taskLatLng
       )
       val intent = Intent()
       intent.putExtra(KEY_NEW_TASK, task)
@@ -129,14 +140,25 @@ class AddTaskActivity : AppCompatActivity(), OnMapReadyCallback {
     map.moveCamera(CameraUpdateFactory.newLatLng(latLng))
 
     val geocoder = Geocoder(this, Locale.getDefault())
-    geocoder.getFromLocation(latLng.latitude, latLng.longitude, 1, object : Geocoder.GeocodeListener{
-      override fun onGeocode(addresses: List<Address?>) {
-        val address = addresses?.firstOrNull()
-        edAddress?.setText(address?.getAddressLine(0))
-      }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      geocoder.getFromLocation(latLng.latitude, latLng.longitude, 1, object : Geocoder.GeocodeListener{
+        override fun onGeocode(addresses: List<Address?>) {
+          onAddressesReceived(latLng, addresses)
+        }
 
-    })
+      })
+    } else {
+      val addresses = geocoder.getFromLocation(latLng.latitude, latLng.longitude, 1)
+      onAddressesReceived(latLng, addresses)
+    }
 
+  }
+
+  private fun onAddressesReceived(latLng: LatLng, addresses: List<Address?>?){
+    val address = addresses?.firstOrNull() ?: return
+    taskLatLng = latLng
+    taskAddress = address?.getAddressLine(0)
+    edAddress?.setText(taskAddress)
   }
 
   companion object {
